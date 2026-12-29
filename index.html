@@ -81,7 +81,7 @@ nav div div{display:flex;gap:20px}nav div div a{color:var(--ink);text-decoration
 <section class="livre"><div class="in"><div><h2>Prefere dar outro valor?</h2><p>Você escolhe quanto. A gente agradece igual.</p></div><button data-k="livre">Escolher o valor</button></div></section>
 <section class="in como" id="como"><h2>Como funciona</h2><dl>
 <div><dt>O presente é simbólico</dt><dd>O valor chega para nós em dinheiro, e nós compramos o item.</dd></div>
-<div><dt>Pague por Pix ou cartão</dt><dd>O valor já aparece certo. Se desejar, mande mensagem pra gente no WhatsApp para sabermos que foi você.</dd></div>
+<div><dt>Pague por Pix ou cartão</dt><dd>No Pix, o valor já aparece certo. No cartão, você digita o valor na página do Mercado Pago. Se desejar, mande mensagem pra gente no WhatsApp para sabermos que foi você.</dd></div>
 <div><dt>Se um item não completar</dt><dd>Usamos o que entrou em outro presente da lista.</dd></div></dl></section>
 </main>
 
@@ -100,6 +100,7 @@ dialog input{width:100%;font:16px Figtree,sans-serif;padding:12px;border-radius:
 .acoes{display:grid;gap:10px;margin-top:14px}
 .acoes .sec{background:var(--tile);color:var(--ink)}
 #confira{background:var(--tile);border-radius:6px;padding:10px 12px;font-size:15px;line-height:1.45}
+#dica{font-size:14px;line-height:1.4;color:var(--soft);text-align:center;margin-bottom:4px}
 #aviso{background:#f7e3e7;color:#5c1022;border-radius:10px;padding:10px 12px;margin-top:14px}
 [hidden]{display:none!important}
 </style>
@@ -112,7 +113,7 @@ dialog input{width:100%;font:16px Figtree,sans-serif;padding:12px;border-radius:
 <p id="aviso" hidden>Prévia: o Pix será ativado quando a chave for cadastrada.</p>
 <div id="qr"></div>
 <p id="confira" hidden>Antes de confirmar o Pix, veja se aparece o nome <b>Daniel Gadelha de Carvalho</b>. Se for outro, não pague e fale com a gente.</p>
-<div class="acoes"><button id="copiar">Copiar código Pix</button><a class="btn sec" id="cartao" target="_blank" rel="noopener">Pagar com cartão</a><a class="btn sec" id="zap" target="_blank" rel="noopener">Já paguei, avisar no WhatsApp</a></div>
+<div class="acoes"><button id="copiar">Copiar código Pix</button><a class="btn sec" id="cartao" target="_blank" rel="noopener">Pagar com cartão</a><p id="dica"></p><a class="btn sec" id="zap" target="_blank" rel="noopener">Já paguei, avisar no WhatsApp</a></div>
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -126,7 +127,7 @@ const CONFIG={
   pixCidade:'SAO PAULO',
   whatsapp:'5585986526350',         // ex.: '5585999999999'
   cartaoCota:'',       // link de R$ 100 do Mercado Pago
-  cartaoLivre:''       // link de valor aberto
+  cartaoLivre:'https://link.mercadopago.com.br/danielgadelha'       // link de valor aberto
 };
 // cotas = total; pagas = quantas já caíram na conta; foto = imagem opcional; cartao = link próprio
 const COTAS=[
@@ -177,7 +178,8 @@ function pinta(){
   $('qr').hidden=$('confira').hidden=!cod;$('copiar').disabled=!cod;$('copiar').textContent='Copiar código Pix';
   if(cod){try{const z=qrcode(0,'M');z.addData(cod);z.make();$('qr').innerHTML=z.createSvgTag({scalable:true,margin:3})}catch(e){$('qr').hidden=true}}
   const link=g.cartao||(g.cotas&&q===1?CONFIG.cartaoCota:'')||CONFIG.cartaoLivre;
-  $('cartao').hidden=!link;if(link)$('cartao').href=link;
+  $('cartao').hidden=$('dica').hidden=!link||!v;if(link)$('cartao').href=link;
+  $('dica').textContent=`No cartão, digite ${brl(v)} na página do Mercado Pago. O nome que aparece lá é Daniel Carvalho.`;
   $('zap').hidden=!CONFIG.whatsapp;
   if(CONFIG.whatsapp)$('zap').href='https://wa.me/'+CONFIG.whatsapp+'?text='+encodeURIComponent(`Oi! ${$('nome').value.trim()?'Aqui é '+$('nome').value.trim()+'. ':''}Acabei de presentear vocês com: ${g.n}${g.cotas?` (${q} ${q>1?'cotas':'cota'})`:''}, ${brl(v)}.`);
 }
