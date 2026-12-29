@@ -62,8 +62,8 @@ nav div div{display:flex;gap:20px}nav div div a{color:var(--ink);text-decoration
 @media(max-width:480px){.lista li{gap:12px}.lista li img{width:80px;height:80px}#inteiros h3{font-size:16px}.lista li button{padding:10px;font-size:14px}}
 </style>
 <div id="presentes">
-<section class="in lista"><h2>Os grandes, em cotas</h2><p>Cada cota é de R$ 100. Dê uma, ou quantas quiser.</p><ul id="cotas"></ul></section>
-<section class="in lista"><h2>O resto da casa</h2><ul id="inteiros"></ul></section>
+<section class="in lista"><h2>Os grandes, em cotas</h2><p>Cada cota é de R$ 100. Dê uma, ou quantas quiser, por Pix ou cartão.</p><ul id="cotas"></ul></section>
+<section class="in lista"><h2>O resto da casa</h2><p>Também por Pix ou cartão.</p><ul id="inteiros"></ul></section>
 </div>
 
 <style>
@@ -100,7 +100,10 @@ dialog input{width:100%;font:16px Figtree,sans-serif;padding:12px;border-radius:
 .acoes{display:grid;gap:10px;margin-top:14px}
 .acoes .sec{background:var(--tile);color:var(--ink)}
 #confira{background:var(--tile);border-radius:6px;padding:10px 12px;font-size:15px;line-height:1.45}
-#dica{font-size:14px;line-height:1.4;color:var(--soft);text-align:center;margin-bottom:4px}
+#dica{background:var(--tile);border-radius:6px;padding:14px;line-height:1.5;margin-top:14px}
+.forma{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.forma button{background:#fff;color:var(--verde);box-shadow:inset 0 0 0 1.5px var(--verde);min-height:52px;font-size:17px}
+.forma button[aria-pressed=true]{background:var(--verde);color:#fff}
 #aviso{background:#f7e3e7;color:#5c1022;border-radius:10px;padding:10px 12px;margin-top:14px}
 [hidden]{display:none!important}
 </style>
@@ -110,10 +113,14 @@ dialog input{width:100%;font:16px Figtree,sans-serif;padding:12px;border-radius:
 <div id="boxLivre"><label for="valorLivre">Valor em reais</label><input id="valorLivre" inputmode="decimal" placeholder="Ex.: 80"></div>
 <p id="total"></p>
 <label for="nome">Seu nome</label><input id="nome" autocomplete="name">
+<div class="forma" id="forma" role="group" aria-label="Como você quer pagar?"><button id="fPix" aria-pressed="true">Pix</button><button id="fCartao" aria-pressed="false">Cartão</button></div>
 <p id="aviso" hidden>Prévia: o Pix será ativado quando a chave for cadastrada.</p>
-<div id="qr"></div>
+<div id="pPix"><div id="qr"></div>
 <p id="confira" hidden>Antes de confirmar o Pix, veja se aparece o nome <b>Daniel Gadelha de Carvalho</b>. Se for outro, não pague e fale com a gente.</p>
-<div class="acoes"><button id="copiar">Copiar código Pix</button><a class="btn sec" id="cartao" target="_blank" rel="noopener">Pagar com cartão</a><p id="dica"></p><a class="btn sec" id="zap" target="_blank" rel="noopener">Já paguei, avisar no WhatsApp</a></div>
+<div class="acoes"><button id="copiar">Copiar código Pix</button></div></div>
+<div id="pCartao" hidden><p id="dica">O pagamento é feito na página do Mercado Pago. Lá, digite <b id="dicaV"></b> e confira se aparece o nome <b>Daniel Carvalho</b>.</p>
+<div class="acoes"><a class="btn" id="cartao" target="_blank" rel="noopener">Pagar com cartão</a></div></div>
+<div class="acoes"><a class="btn sec" id="zap" target="_blank" rel="noopener">Já paguei, avisar no WhatsApp</a></div>
 </dialog>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -167,7 +174,7 @@ const limpa=(s,n)=>s.normalize('NFD').replace(/[^\x20-\x7e]/g,'').slice(0,n);
 function crc(s){let x=0xffff;for(const ch of s){x^=ch.charCodeAt(0)<<8;for(let i=0;i<8;i++)x=(x&0x8000?(x<<1)^0x1021:x<<1)&0xffff}return x.toString(16).toUpperCase().padStart(4,'0')}
 function pix(valor,ref){const s=f('00','01')+f('26',f('00','br.gov.bcb.pix')+f('01',CONFIG.pixChave))+f('52','0000')+f('53','986')+f('54',valor.toFixed(2))+f('58','BR')+f('59',limpa(CONFIG.pixNome,25))+f('60',limpa(CONFIG.pixCidade,15))+f('62',f('05',ref.replace(/[^a-z0-9]/gi,'').toUpperCase().slice(0,25)||'***'))+'6304';return s+crc(s)}
 
-let g=null,q=1,cod='';
+let g=null,q=1,cod='',forma='pix';
 const valor=()=>g.livre?(v=>v>0&&v<1e5?Math.round(v*100)/100:0)(parseFloat($('valorLivre').value.trim().replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'))):g.cotas?q*100:g.v;
 function pinta(){
   const v=valor(),ok=CONFIG.pixChave&&CONFIG.pixNome;
@@ -178,20 +185,24 @@ function pinta(){
   $('qr').hidden=$('confira').hidden=!cod;$('copiar').disabled=!cod;$('copiar').textContent='Copiar código Pix';
   if(cod){try{const z=qrcode(0,'M');z.addData(cod);z.make();$('qr').innerHTML=z.createSvgTag({scalable:true,margin:3})}catch(e){$('qr').hidden=true}}
   const link=g.cartao||(g.cotas&&q===1?CONFIG.cartaoCota:'')||CONFIG.cartaoLivre;
-  $('cartao').hidden=$('dica').hidden=!link||!v;if(link)$('cartao').href=link;
-  $('dica').textContent=`No cartão, digite ${brl(v)} na página do Mercado Pago. O nome que aparece lá é Daniel Carvalho.`;
+  const card=link&&forma==='cartao';
+  $('forma').hidden=!link||!v;$('pPix').hidden=!!card;$('pCartao').hidden=!card||!v;
+  $('fPix').setAttribute('aria-pressed',!card);$('fCartao').setAttribute('aria-pressed',!!card);
+  if(link)$('cartao').href=link;
+  $('dicaV').textContent=brl(v);$('cartao').textContent=`Pagar ${brl(v)} com cartão`;
   $('zap').hidden=!CONFIG.whatsapp;
-  if(CONFIG.whatsapp)$('zap').href='https://wa.me/'+CONFIG.whatsapp+'?text='+encodeURIComponent(`Oi! ${$('nome').value.trim()?'Aqui é '+$('nome').value.trim()+'. ':''}Acabei de presentear vocês com: ${g.n}${g.cotas?` (${q} ${q>1?'cotas':'cota'})`:''}, ${brl(v)}.`);
+  if(CONFIG.whatsapp)$('zap').href='https://wa.me/'+CONFIG.whatsapp+'?text='+encodeURIComponent(`Oi! ${$('nome').value.trim()?'Aqui é '+$('nome').value.trim()+'. ':''}Acabei de presentear vocês com: ${g.n}${g.cotas?` (${q} ${q>1?'cotas':'cota'})`:''}, ${brl(v)} no ${card?'cartão':'Pix'}.`);
 }
-function abre(k,n=1){g=k==='livre'?{k,n:'Valor livre',livre:1}:[...COTAS,...INTEIROS].find(x=>x.k===k);if(!g)return;q=n;pinta();$('dlg').showModal()}
+function abre(k,n=1,fm='pix'){g=k==='livre'?{k,n:'Valor livre',livre:1}:[...COTAS,...INTEIROS].find(x=>x.k===k);if(!g)return;q=n;forma=fm;pinta();$('dlg').showModal()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)abre(b.dataset.k)});
 $('fechar').onclick=()=>$('dlg').close();
 $('menos').onclick=()=>{q--;pinta()};$('mais').onclick=()=>{q++;pinta()};
+$('fPix').onclick=()=>{forma='pix';pinta()};$('fCartao').onclick=()=>{forma='cartao';pinta()};
 $('valorLivre').oninput=pinta;$('nome').oninput=pinta;
 $('copiar').onclick=async()=>{try{await navigator.clipboard.writeText(cod);$('copiar').textContent='Código copiado!'}catch(e){$('copiar').textContent='Não copiou. Use o QR Code.'}};
 const h=window.claude?.hot;
-h?.snapshot?.(()=>({k:$('dlg').open?g.k:'',q,nome:$('nome').value,livre:$('valorLivre').value}));
-const volta=d=>{if(!d)return;$('nome').value=d.nome||'';$('valorLivre').value=d.livre||'';if(d.k)abre(d.k,d.q)};
+h?.snapshot?.(()=>({k:$('dlg').open?g.k:'',q,forma,nome:$('nome').value,livre:$('valorLivre').value}));
+const volta=d=>{if(!d)return;$('nome').value=d.nome||'';$('valorLivre').value=d.livre||'';if(d.k)abre(d.k,d.q,d.forma)};
 h?.ready?h.ready(volta):volta(h?.data);
 }
 </script>
